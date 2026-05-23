@@ -12,9 +12,9 @@ data/raw/
 data/images/
 data/metadata.csv
 
-# Modelos entrenados (~90 MB cada uno, regenerables corriendo el notebook)
-models/*.pt
-models/cv/
+# Modelos entrenados — toda la carpeta models/ excluida (regenerable corriendo el notebook
+# o descargable desde GitHub Releases). Cubre .pt, .zip, .pth, cv/, etc.
+models/
 
 # Logs de ejecución
 outputs/*.log
