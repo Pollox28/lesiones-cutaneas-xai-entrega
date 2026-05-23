@@ -128,31 +128,52 @@ Y ejecutar celdas manualmente (el notebook se puede ejecutar desde cualquier CWD
 
 Si solo quieres usar el modelo entrenado para predecir sobre imágenes nuevas — **funciona en CPU o GPU**, sin necesidad del dataset completo:
 
-1. Descarga el modelo entrenado (`resnet_configurado.pt`, ~90 MB) desde **GitHub Releases**:
-
-   **Opción A — con `wget` o `curl`:**
+1. **Clona el repo** (si aún no lo hiciste):
 
    ```bash
+   git clone https://github.com/JustGerman/lesiones-cutaneas-xai.git
+   cd lesiones-cutaneas-xai
+   ```
+
+2. **Crea la carpeta `models/`, descarga el ZIP del modelo y descomprímelo**. El modelo (`resnet_configurado.pt`, ~90 MB) está distribuido como `resnet_configurado.zip` en **GitHub Releases**:
+
+   ```bash
+   # Crear la carpeta donde irá el modelo (no se incluye en el repo por su tamaño)
    mkdir -p models
-   wget -O models/resnet_configurado.pt \
-       https://github.com/<OWNER>/<REPO>/releases/latest/download/resnet_configurado.pt
+
+   # Descargar el ZIP a models/
+   wget -O models/resnet_configurado.zip \
+       https://github.com/JustGerman/lesiones-cutaneas-xai/releases/latest/download/resnet_configurado.zip
+
+   # Descomprimir (deja resnet_configurado.pt dentro de models/)
+   unzip -o models/resnet_configurado.zip -d models/
+
+   # Opcional: borrar el ZIP, ya no lo necesitas
+   rm models/resnet_configurado.zip
+
+   # Verificar que el .pt quedó en su sitio
+   ls -lh models/resnet_configurado.pt
    ```
 
-   **Opción B — con GitHub CLI:**
+   Alternativas:
+   - **Con `curl`** en vez de wget: `curl -L -o models/resnet_configurado.zip https://github.com/JustGerman/lesiones-cutaneas-xai/releases/latest/download/resnet_configurado.zip`
+   - **Con GitHub CLI**: `gh release download --repo JustGerman/lesiones-cutaneas-xai --pattern resnet_configurado.zip --dir models/`
+   - **Re-entrenar** desde cero ejecutando `notebooks/train_resnet50_padufes.ipynb` (~5 min con GPU).
+
+3. **Instala las dependencias mínimas** (solo si no tienes ya el venv del proyecto — ver sección "Setup del entorno"):
 
    ```bash
-   gh release download --repo <OWNER>/<REPO> --pattern resnet_configurado.pt --dir models/
+   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu  # o cu124 si tienes GPU
+   pip install pillow numpy matplotlib jupyter
    ```
 
-   Reemplaza `<OWNER>/<REPO>` por el slug real del repo (por ejemplo `gfernandezh/lesiones-cutaneas`).
+4. **Abre el notebook de inferencia** y ejecutalo:
 
-   Alternativa: re-entrénalo ejecutando `notebooks/train_resnet50_padufes.ipynb` (~5 min con GPU).
-
-2. Abre el notebook de inferencia:
    ```bash
-   .venv/bin/jupyter lab notebooks/inference.ipynb
+   jupyter lab notebooks/inference.ipynb
    ```
-3. Modifica `IMAGE_PATH` (predicción individual) o `FOLDER` (predicción por lotes) con la ruta a tu imagen / carpeta y ejecuta las celdas.
+
+5. **Modifica `IMAGE_PATH`** (predicción individual) o **`FOLDER`** (predicción por lotes) con la ruta a tu imagen / carpeta y ejecuta las celdas.
 
 El notebook devuelve:
 
@@ -161,12 +182,7 @@ El notebook devuelve:
 - `P(cancer) = softmax[BCC] + softmax[MEL] + softmax[SCC]` y predicción binaria
 - Visualización (imagen original + barplot de probabilidades coloreado por categoría)
 
-**Requisitos mínimos** (no requiere el dataset, solo el modelo `.pt` y una imagen):
-
-```bash
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu  # o cu124 si tienes GPU
-pip install pillow numpy matplotlib jupyter
-```
+> **Nota**: no necesitas descargar el dataset PAD-UFES-20 para hacer inferencia — solo el modelo `.pt` (~90 MB) y la(s) imagen(es) que quieras predecir.
 
 ## Estructura del repositorio
 
@@ -207,7 +223,16 @@ Detalles completos en `outputs/metrics.json` y plots en `outputs/`.
 
 ## Para mantenedores — Publicar el modelo en Releases
 
-El archivo `models/resnet_configurado.pt` (~90 MB) está excluido del repo por su tamaño. Cuando se entrena una nueva versión hay que subirla a **GitHub Releases** para que otros puedan descargarla.
+El archivo `models/resnet_configurado.pt` (~90 MB) está excluido del repo por su tamaño. Cuando se entrena una nueva versión hay que **comprimir el `.pt` en un ZIP** y subirlo a **GitHub Releases** para que otros puedan descargarlo.
+
+### Comprimir el modelo antes de subir
+
+```bash
+cd models
+zip resnet_configurado.zip resnet_configurado.pt
+cd ..
+ls -lh models/resnet_configurado.zip
+```
 
 ### Con GitHub CLI (`gh`) — recomendado
 
@@ -216,12 +241,13 @@ El archivo `models/resnet_configurado.pt` (~90 MB) está excluido del repo por s
 git tag v1.0.0
 git push origin v1.0.0
 
-# 2. Crear release y subir el modelo
-gh release create v1.0.0 models/resnet_configurado.pt \
+# 2. Crear release y subir el ZIP
+gh release create v1.0.0 models/resnet_configurado.zip \
     --title "v1.0.0 — Modelo ResNet50 multi-clase" \
     --notes "Checkpoint ResNet50 entrenado sobre PAD-UFES-20.
 - F1 test = 0.78  |  ROC-AUC = 0.86  |  MEL recall = 0.40
-- Ver outputs/metrics.json para detalle completo."
+- Ver outputs/metrics.json para detalle completo.
+- Descomprimir tras descargar: unzip resnet_configurado.zip"
 ```
 
 ### Manualmente desde la web
@@ -229,19 +255,10 @@ gh release create v1.0.0 models/resnet_configurado.pt \
 1. `git tag v1.0.0 && git push origin v1.0.0`
 2. En GitHub: pestaña **Releases** → **Draft a new release**
 3. Seleccionar el tag `v1.0.0`
-4. Drag-and-drop `models/resnet_configurado.pt` en la zona de assets
+4. Drag-and-drop `models/resnet_configurado.zip` (el ZIP, NO el `.pt` directo) en la zona de assets
 5. **Publish release**
 
 Para una nueva iteración del modelo, crear un tag nuevo (`v1.1.0`, `v2.0.0`) y repetir.
-
-### Actualizar las referencias al repo
-
-Cuando crees el repo, reemplaza los placeholders `<OWNER>/<REPO>` por el slug real:
-
-```bash
-# Desde la raíz del proyecto
-sed -i 's|<OWNER>/<REPO>|TU-USUARIO/TU-REPO|g' README.md notebooks/inference.ipynb
-```
 
 ## Cita del dataset
 
