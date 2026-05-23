@@ -1,0 +1,40 @@
+# Entorno Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.python-version
+
+# Dataset (~6 GB, regenerable desde Mendeley — ver README)
+data/raw/
+data/images/
+data/metadata.csv
+
+# Modelos entrenados (~90 MB cada uno, regenerables corriendo el notebook)
+models/*.pt
+models/cv/
+
+# Logs de ejecución
+outputs/*.log
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude Code (metadata interna del asistente, no relevante para el repo)
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Caches de uv / pip
+.uv-cache/
+.cache/
